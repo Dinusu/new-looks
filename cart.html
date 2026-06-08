@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Your Cart - Fashion Beads World</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Fashion Beads World</h1>
+    <div class="nav-buttons">
+      <a href="index.html"><button>Shop</button></a>
+      <a href="login.html"><button>Login</button></a>
+      <a href="signup.html"><button>Sign Up</button></a>
+      <a href="customer-orders.html"><button>Customer Order Details</button></a>
+    </div>
+  </header>
+
+  <main>
+    <h2>Your Cart</h2>
+    <div id="cartItems"></div>
+    <div id="total" class="cart-total">Total: ₹0</div>
+    <div id="checkoutSection"></div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    function renderCart() {
+      let html = "";
+      let total = 0;
+
+      if (cart.length === 0) {
+        document.getElementById("cartItems").innerHTML = "<p>Your cart is empty.</p>";
+        document.getElementById("total").innerText = "Total: ₹0";
+        document.getElementById("checkoutSection").innerHTML = "";
+        return;
+      }
+
+      cart.forEach((item, index) => {
+        total += item.price * item.qty;
+
+        html += `
+          <div class="card">
+            <h3>${item.name}</h3>
+            <p>Price: ₹${item.price}</p>
+            <button onclick="decreaseQty(${index})">-</button>
+            <span style="padding:10px">${item.qty}</span>
+            <button onclick="increaseQty(${index})">+</button>
+            <br><br>
+            <button onclick="removeItem(${index})">Remove</button>
+          </div>
+        `;
+      });
+
+      document.getElementById("cartItems").innerHTML = html;
+      document.getElementById("total").innerText = "Total: ₹" + total;
+      document.getElementById("checkoutSection").innerHTML = isLoggedIn()
+        ? '<a href="checkout.html"><button>Proceed to Checkout</button></a>'
+        : '<a href="signup.html?redirect=checkout.html"><button>Sign Up To Place Order</button></a> <a href="login.html?redirect=checkout.html"><button>Login To Place Order</button></a>';
+      localStorage.setItem("cart", JSON.stringify(cart));
+    }
+
+    function increaseQty(index) {
+      cart[index].qty++;
+      renderCart();
+    }
+
+    function decreaseQty(index) {
+      if (cart[index].qty > 1) {
+        cart[index].qty--;
+        renderCart();
+      }
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>

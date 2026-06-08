@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Signup</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Fashion Beads World</h1>
+    <div class="nav-buttons">
+      <a href="index.html"><button>Shop</button></a>
+      <a id="loginLink" href="login.html"><button>Login</button></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card auth-card">
+      <h2>Sign Up</h2>
+      <input id="name" type="text" placeholder="Name">
+      <input id="email" type="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Password">
+      <button onclick="submitSignup()">Create Account</button>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    const redirect = getQueryParam("redirect");
+    if (redirect) {
+      document.getElementById("loginLink").href =
+        `login.html?redirect=${encodeURIComponent(redirect)}`;
+    }
+  </script>
+</body>
+</html>

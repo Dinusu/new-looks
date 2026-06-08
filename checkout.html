@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Checkout</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Fashion Beads World</h1>
+    <div class="nav-buttons">
+      <a href="index.html"><button>Shop</button></a>
+      <a href="cart.html"><button>Cart</button></a>
+      <a href="customer-orders.html"><button>Customer Order Details</button></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card checkout-card">
+      <h2>Checkout</h2>
+      <form id="checkoutForm" onsubmit="placeOrder(event)">
+        <div class="checkout-grid">
+          <label>
+            Full Name
+            <input id="fullName" type="text" placeholder="Full Name">
+          </label>
+          <label>
+            Email
+            <input id="email" type="email" placeholder="Email">
+          </label>
+          <label>
+            Phone Number
+            <input id="phone" type="tel" placeholder="Phone Number">
+          </label>
+          <label>
+            Pin Code
+            <input id="pincode" type="text" placeholder="Pin Code">
+          </label>
+          <label>
+            City
+            <input id="city" type="text" placeholder="City">
+          </label>
+          <label style="grid-column: span 2;">
+            Address
+            <textarea id="address" placeholder="Address"></textarea>
+          </label>
+        </div>
+
+        <fieldset class="payment-methods">
+          <legend>Payment Options</legend>
+          <label><input type="radio" name="payment" value="UPI" checked> UPI / Google Pay / PhonePe</label>
+          <label><input type="radio" name="payment" value="Card"> Debit / Credit Card</label>
+          <label><input type="radio" name="payment" value="COD"> Cash on Delivery</label>
+          <label><input type="radio" name="payment" value="WhatsApp"> Order via WhatsApp</label>
+        </fieldset>
+
+        <p class="checkout-note">Fill all details and choose a payment option. Then place your order. Selecting WhatsApp will open your message app with order details and send to <strong>9182557093</strong>.</p>
+
+        <button type="submit" class="checkout-button">Place Order</button>
+        <button type="button" class="whatsapp-button" onclick="placeOrder(null, true)">Place Order on WhatsApp</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    ensureLoggedIn("checkout.html");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const loggedInName = localStorage.getItem("loggedInName");
+      const loggedInEmail = localStorage.getItem("loggedInEmail");
+
+      if (loggedInName) {
+        document.getElementById("fullName").value = loggedInName;
+      }
+
+      if (loggedInEmail) {
+        document.getElementById("email").value = loggedInEmail;
+        document.getElementById("email").readOnly = true;
+      }
+    });
+
+    function getCartItems() {
+      return JSON.parse(localStorage.getItem("cart")) || [];
+    }
+
+    function getCartTotal(cart) {
+      const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+      return subtotal + 40;
+    }
+
+    function getCartSummary() {
+      const cart = getCartItems();
+      if (cart.length === 0) {
+        return "No items in cart.";
+      }
+
+      const lines = cart.map(item => `${item.qty} x ${item.name} (Rs ${item.price})`);
+      const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+      return `${lines.join("; ")}\nTotal items: ${cart.length}; Subtotal: Rs ${subtotal}; Delivery: Rs 40; Grand Total: Rs ${subtotal + 40}`;
+    }
+
+    async function placeOrder(event, whatsappOnly) {
+      if (event) event.preventDefault();
+
+      const fullName = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const pincode = document.getElementById("pincode").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+      const loggedInEmail = localStorage.getItem("loggedInEmail");
+
+      if (!fullName || !email || !phone || !pincode || !city || !address) {
+        alert("Please fill all fields before placing your order.");
+        return;
+      }
+
+      if (!loggedInEmail || email !== loggedInEmail) {
+        alert("Please place the order with your logged-in email.");
+        return;
+      }
+
+      const cart = getCartItems();
+      if (cart.length === 0) {
+        alert("Your cart is empty.");
+        return;
+      }
+
+      const order = {
+        fullName,
+        email,
+        phone,
+        pincode,
+        city,
+        address,
+        payment,
+        items: cart,
+        total: getCartTotal(cart)
+      };
+
+      try {
+        const response = await fetch("http://localhost:5000/orders", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(order)
+        });
+        const data = await response.json();
+
+        if (!data.success) {
+          alert(data.message || "Could not save order.");
+          return;
+        }
+      } catch (error) {
+        alert("Backend is not running. Please start backend with npm start.");
+        return;
+      }
+
+      const orderDetails = `Order from Fashion Beads World\nName: ${fullName}\nEmail: ${email}\nPhone: ${phone}\nCity: ${city}\nPin Code: ${pincode}\nAddress: ${address}\nPayment Method: ${payment}\nItems: ${getCartSummary()}`;
+
+      if (whatsappOnly || payment === "WhatsApp") {
+        const waNumber = "9182557093";
+        const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(orderDetails)}`;
+        window.open(waUrl, "_blank");
+        return;
+      }
+
+      localStorage.removeItem("cart");
+      alert("Your order is placed successfully! Payment option selected: " + payment + ".\nWe will contact you shortly.");
+      window.location.href = "customer-orders.html";
+    }
+  </script>
+</body>
+</html>

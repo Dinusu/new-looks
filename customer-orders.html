@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Customer Order Details</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Fashion Beads World</h1>
+    <div class="nav-buttons">
+      <a href="index.html"><button>Shop</button></a>
+      <a href="cart.html"><button>Cart</button></a>
+      <a href="checkout.html"><button>Checkout</button></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Customer Order Details</h2>
+      <p id="loginInfo"></p>
+      <p id="ordersStatus">Loading orders...</p>
+      <div id="ordersSummary" class="orders-summary"></div>
+      <div id="ordersList"></div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    ensureLoggedIn("customer-orders.html");
+
+    function formatItems(items) {
+      return items
+        .map(item => `${item.qty} x ${item.name} (Rs ${item.price})`)
+        .join("<br>");
+    }
+
+    async function loadOrders() {
+      const status = document.getElementById("ordersStatus");
+      const ordersSummary = document.getElementById("ordersSummary");
+      const ordersList = document.getElementById("ordersList");
+      const loginInfo = document.getElementById("loginInfo");
+      const loggedInEmail = localStorage.getItem("loggedInEmail");
+      const loggedInName = localStorage.getItem("loggedInName");
+
+      if (!loggedInEmail) {
+        window.location.href = `login.html?redirect=${encodeURIComponent("customer-orders.html")}`;
+        return;
+      }
+
+      loginInfo.textContent = loggedInName
+        ? `Logged in: ${loggedInName} (${loggedInEmail})`
+        : `Logged in: ${loggedInEmail || "Customer"}`;
+
+      try {
+        const response = await fetch(`http://localhost:5000/orders?email=${encodeURIComponent(loggedInEmail)}`);
+        const data = await response.json();
+
+        if (!data.success) {
+          status.textContent = data.message || "Could not load orders.";
+          return;
+        }
+
+        if (data.orders.length === 0) {
+          status.textContent = "No orders found for your login email.";
+          ordersSummary.textContent = "Total Orders: 0";
+          return;
+        }
+
+        status.textContent = "";
+        ordersSummary.textContent = `Total Orders: ${data.orders.length}`;
+        ordersList.innerHTML = `
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Contact</th>
+                <th>Address</th>
+                <th>Items</th>
+                <th>Payment</th>
+                <th>Total</th>
+                <th>Tracking</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.orders.map(order => `
+                <tr>
+                  <td>${order.id}</td>
+                  <td>${order.fullName}<br>${order.email}</td>
+                  <td>${order.phone}</td>
+                  <td>${order.address}<br>${order.city} - ${order.pincode}</td>
+                  <td>${formatItems(order.items)}</td>
+                  <td>${order.payment}</td>
+                  <td>Rs ${order.total}</td>
+                  <td><strong>${order.trackingStatus || "Order Placed"}</strong></td>
+                  <td>${order.createdAt}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } catch (error) {
+        status.textContent = "Backend is not running. Please start backend with npm start.";
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>
